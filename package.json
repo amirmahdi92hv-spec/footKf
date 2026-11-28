@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:migrate": "tsx scripts/migrate.ts",
-    "sync": "tsx scripts/sync.ts"
+    "sync": "tsx scripts/sync.ts",
+    "prebuild": "tsx scripts/embed-migrations.ts",
+    "embed": "tsx scripts/embed-migrations.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",

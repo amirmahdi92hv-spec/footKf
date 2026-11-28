@@ -23,7 +23,7 @@ export async function liveMatches(): Promise<MatchRow[]> {
   return (await db().execute(`${MATCH_SQL} WHERE m.status IN ('live','paused') ORDER BY m.kickoff_utc`)).rows as unknown as MatchRow[];
 }
 export async function competitions() {
-  return (await db().execute("SELECT id, code, name, country, emblem_url FROM competitions ORDER BY name")).rows;
+  return (await db().execute("SELECT id, code, name, country, emblem_url, type FROM competitions ORDER BY name")).rows;
 }
 export async function competitionByCode(code: string) {
   return (await db().execute({ sql: "SELECT id, code, name, country FROM competitions WHERE code=?", args: [code] })).rows[0];
@@ -111,3 +111,30 @@ export const playerSeasonStats = async (playerId: number) => (await db().execute
   sql: `SELECT sc.goals, sc.assists, sc.penalties, sc.played, c.name AS competition, c.code FROM scorers sc JOIN seasons se ON se.id=sc.season_id JOIN competitions c ON c.id=se.competition_id WHERE sc.player_id=? AND se.is_current=1`, args: [playerId] })).rows;
 
 export const transferNews = async () => (await db().execute("SELECT * FROM news WHERE is_published=1 AND category='transfer' ORDER BY published_at DESC LIMIT 20")).rows;
+
+/** Queries on tables added after launch never crash the page if the migration has not run yet. */
+async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> { try { return await fn(); } catch { return fallback; } }
+export const highlightsList = () => safe(async () => (await db().execute("SELECT id, title, youtube_id, channel FROM highlights WHERE is_published=1 ORDER BY id DESC LIMIT 20")).rows, [] as Record<string, unknown>[]);
+export const newsWithImages = (limit = 12) => safe(async () => (await db().execute({ sql: "SELECT id, title, title_fa, source_name, source_url, published_at, image_url, category FROM news WHERE is_published=1 ORDER BY published_at DESC LIMIT ?", args: [limit] })).rows, [] as Record<string, unknown>[]);
+export const newsAboutPlayer = (name: string) => safe(async () => (await db().execute({ sql: "SELECT id, title, title_fa, source_name, source_url, published_at FROM news WHERE is_published=1 AND title LIKE ? ESCAPE '\\' ORDER BY published_at DESC LIMIT 5", args: [`%${name.replace(/[\\%_]/g, (c) => "\\" + c)}%`] })).rows, [] as Record<string, unknown>[]);
+export const topScorersAll = (limit = 8) => safe(async () => (await db().execute({
+  sql: `SELECT p.id, p.name, p.name_fa, sc.goals, sc.assists, sc.played, t.name AS team, t.name_fa AS team_fa, t.crest_url, c.code AS comp_code, pp.image_url
+        FROM scorers sc JOIN players p ON p.id=sc.player_id LEFT JOIN teams t ON t.id=sc.team_id JOIN seasons se ON se.id=sc.season_id AND se.is_current=1
+        JOIN competitions c ON c.id=se.competition_id LEFT JOIN player_profiles pp ON pp.player_id=p.id ORDER BY sc.goals DESC LIMIT ?`, args: [limit] })).rows, [] as Record<string, unknown>[]);
+export const competitionsByKind = async () => {
+  const rows = await competitions();
+  const isCup = (t: unknown) => /cup|playoff/i.test(String(t ?? ""));
+  return { leagues: rows.filter((r) => !isCup(r.type)), cups: rows.filter((r) => isCup(r.type)) };
+};
+export async function upcomingMatches(limit = 3): Promise<MatchRow[]> {
+  return (await db().execute({ sql: `${MATCH_SQL} WHERE m.status='scheduled' AND m.kickoff_utc >= ? ORDER BY m.kickoff_utc LIMIT ?`, args: [new Date().toISOString(), limit] })).rows as unknown as MatchRow[];
+}
+export const bestTeams = async (competitionId: number) => ({
+  attack: (await db().execute({ sql: "SELECT s.team_id, t.name, t.name_fa, t.crest_url, s.goals_for AS v FROM standings s JOIN teams t ON t.id=s.team_id JOIN seasons se ON se.id=s.season_id AND se.is_current=1 WHERE se.competition_id=? ORDER BY s.goals_for DESC LIMIT 5", args: [competitionId] })).rows,
+  defence: (await db().execute({ sql: "SELECT s.team_id, t.name, t.name_fa, t.crest_url, s.goals_against AS v FROM standings s JOIN teams t ON t.id=s.team_id JOIN seasons se ON se.id=s.season_id AND se.is_current=1 WHERE se.competition_id=? AND s.played>0 ORDER BY s.goals_against ASC LIMIT 5", args: [competitionId] })).rows,
+  wins: (await db().execute({ sql: "SELECT s.team_id, t.name, t.name_fa, t.crest_url, s.won AS v FROM standings s JOIN teams t ON t.id=s.team_id JOIN seasons se ON se.id=s.season_id AND se.is_current=1 WHERE se.competition_id=? ORDER BY s.won DESC LIMIT 5", args: [competitionId] })).rows,
+});
+export const competitionsWithScorers = () => safe(async () => (await db().execute("SELECT DISTINCT c.id, c.code, c.name FROM competitions c JOIN seasons se ON se.competition_id=c.id AND se.is_current=1 JOIN scorers sc ON sc.season_id=se.id ORDER BY c.name")).rows, [] as Record<string, unknown>[]);
+export const scorersOf = (competitionId: number) => safe(async () => (await db().execute({
+  sql: `SELECT p.id, p.name, p.name_fa, sc.goals, sc.assists, sc.penalties, sc.played, t.name AS team, t.name_fa AS team_fa, pp.image_url FROM scorers sc JOIN players p ON p.id=sc.player_id
+        LEFT JOIN teams t ON t.id=sc.team_id JOIN seasons se ON se.id=sc.season_id AND se.is_current=1 LEFT JOIN player_profiles pp ON pp.player_id=p.id WHERE se.competition_id=? ORDER BY sc.goals DESC LIMIT 15`, args: [competitionId] })).rows, [] as Record<string, unknown>[]);

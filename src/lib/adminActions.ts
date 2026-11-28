@@ -63,3 +63,24 @@ export async function applyOverride(o: { kind: string; id: number; field: string
 export async function dropOverride(o: { entity: string; id: number; field: string }, actor: string) {
   await removeOverride(db(), { entity: o.entity as Entity, id: o.id, field: o.field, actor });
 }
+
+export function youtubeId(input: string): string | null {
+  const t = input.trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(t)) return t;
+  try {
+    const u = new URL(t);
+    if (!/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(u.hostname)) return null;
+    const id = u.hostname.endsWith("youtu.be") ? u.pathname.slice(1) : u.searchParams.get("v") ?? u.pathname.split("/").filter(Boolean).pop() ?? "";
+    return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+  } catch { return null; }
+}
+export async function addHighlight(raw: { url: string; title: string; channel?: string | null }, actor: string) {
+  const id = youtubeId(raw.url); if (!id) throw new Error("آدرس یوتیوب معتبر نیست");
+  const title = z.string().trim().min(3).max(120).parse(raw.title);
+  await db().execute({ sql: "INSERT OR IGNORE INTO highlights(title, youtube_id, channel) VALUES (?,?,?)", args: [title, id, raw.channel?.trim().slice(0, 60) || null] });
+  await db().execute({ sql: "INSERT INTO admin_audit(actor, action, target) VALUES (?,?,?)", args: [actor, "highlight.add", id] });
+}
+export async function removeHighlight(id: number, actor: string) {
+  await db().execute({ sql: "DELETE FROM highlights WHERE id=?", args: [id] });
+  await db().execute({ sql: "INSERT INTO admin_audit(actor, action, target) VALUES (?,?,?)", args: [actor, "highlight.remove", String(id)] });
+}

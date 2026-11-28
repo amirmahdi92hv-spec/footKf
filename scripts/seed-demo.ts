@@ -5,7 +5,7 @@ const url = process.env.DATABASE_URL ?? "";
 if (!url.startsWith("file:")) { console.error("seed-demo only runs on a local file: database"); process.exit(1); }
 const c = db();
 await migrate(c);
-for (const t of ["match_events","scorers","standings","matches","players","teams","seasons","competitions","news","transfers","data_freshness"]) await c.execute(`DELETE FROM ${t}`);
+for (const t of ["player_profiles","highlights","match_events","scorers","standings","matches","players","teams","seasons","competitions","news","transfers","data_freshness"]) await c.execute(`DELETE FROM ${t}`);
 await c.execute("INSERT INTO competitions(id, code, name, country, type) VALUES (1,'DEMO','Demo League (fictional)','Demoland','LEAGUE')");
 await c.execute("INSERT INTO seasons(id, competition_id, start_date, is_current, current_matchday) VALUES (1,1,'2026-08-01',1,14)");
 const names = ["Aurora United","Blue Harbor","Crimson Rovers","Delta City","Eastbridge Athletic","Falcon Park","Granite Town","Highland Wanderers","Iron Vale","Jade Coast"];
@@ -40,4 +40,20 @@ for (const [p, t, g] of [[11, 1, 7],[22, 2, 6],[33, 3, 5],[44, 4, 4],[55, 5, 4],
 await c.execute({ sql: "INSERT INTO data_freshness(scope,last_ok_at) VALUES ('competition:1',?)", args: [new Date().toISOString()] });
 for (let i = 1; i <= 5; i++) await c.execute({ sql: "INSERT INTO news(title,summary,source_name,source_url,published_at) VALUES (?,?,?,?,?)", args: [`خبر نمایشی شمارهٔ ${i}`, "این یک خبر آزمایشی برای بررسی ظاهر است و واقعی نیست.", "داده نمایشی", `https://example.com/demo-${i}`, new Date(now - i * 36e5 * 3).toISOString()] });
 await c.execute({ sql: "INSERT INTO transfers(player_name,from_team,to_team,transfer_date,status,source_name) VALUES ('Player 2-5','Blue Harbor','Aurora United','2026-11-20','confirmed','داده نمایشی')" });
+const portrait = (h: number) => "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='hsl(${h} 40% 24%)'/><circle cx='48' cy='38' r='17' fill='hsl(${h} 30% 62%)'/><path d='M14 96c2-26 18-34 34-34s32 8 34 34z' fill='hsl(${h} 45% 40%)'/></svg>`);
+const cup = (n: string) => "x";
+const honors = JSON.stringify([
+  { label: "UEFA Champions League", count: 2, years: [2019, 2022], kind: "continental" }, { label: "Premier League", count: 3, years: [2018, 2020, 2023], kind: "league" },
+  { label: "FA Cup", count: 2, years: [2017, 2021], kind: "cup" }, { label: "Golden Boot", count: 1, years: [2021], kind: "individual" }, { label: "Community Shield", count: 1, years: [2020], kind: "cup" }, { label: "Player of the Year", count: 2, years: [2019, 2022], kind: "individual" }]);
+const career = JSON.stringify([{ team: "Youth Academy FC", from: 2010, to: 2013, apps: 40, goals: 18 }, { team: "Blue Harbor", from: 2013, to: 2017, apps: 120, goals: 44 }, { team: "Aurora United", from: 2017, to: null, apps: 210, goals: 96 }]);
+for (const pid of [11, 22, 33, 44, 55, 66]) await c.execute({ sql: "INSERT INTO player_profiles(player_id,qid,image_url,image_credit_url,height_cm,birth_place,citizenship,career_json,honors_json,fetched_at,status) VALUES (?,?,?,?,?,?,?,?,?,?, 'ok')", args: [pid, "Q" + pid, portrait(pid * 11 % 360), "https://commons.wikimedia.org/wiki/File:Demo.jpg", 175 + (pid % 12), "Demo City", "England", career, honors, new Date().toISOString()] });
+await c.execute("UPDATE news SET image_url=NULL");
+const nimg = (h: number) => "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='hsl(${h} 55% 32%)'/><stop offset='1' stop-color='hsl(${(h + 60) % 360} 55% 18%)'/></linearGradient></defs><rect width='320' height='180' fill='url(#g)'/><circle cx='230' cy='60' r='70' fill='none' stroke='white' stroke-opacity='.12' stroke-width='3'/></svg>`);
+const titles = ["Aurora United beat Blue Harbor in dramatic derby", "Manager praises young striker after hat-trick", "Club agrees loan move for winger", "Crimson Rovers climb to fifth with narrow win", "Injury blow ahead of cup tie", "Late winner secures Delta City victory", "Highland Wanderers unveil new stadium plans"];
+const fa = ["آرورا یونایتد در دربی پرهیجان بلو هاربر را شکست داد", "تمجید سرمربی از مهاجم جوان پس از هتریک", "توافق باشگاه برای قرض‌دادن وینگر", "کریمسون رورز با پیروزی نزدیک به رتبهٔ پنجم رسید", "ضربهٔ مصدومیت پیش از بازی جام", "گل دقیقه‌های آخر پیروزی دلتا سیتی را رقم زد", null];
+await c.execute("DELETE FROM news");
+titles.forEach((t, i) => c.execute({ sql: "INSERT INTO news(title,title_fa,summary,source_name,source_url,published_at,image_url,category) VALUES (?,?,?,?,?,?,?,?)", args: [t, fa[i], null, "BBC Sport (demo)", `https://example.com/demo-news-${i}`, new Date(now - i * 36e5 * 2).toISOString(), nimg(i * 47), /loan/.test(t) ? "transfer" : null] }));
+for (const [i, t] of ["گل برتر هفته", "خلاصه بازی دربی", "بهترین واکنش‌ها"].entries()) await c.execute({ sql: "INSERT INTO highlights(title,youtube_id,channel) VALUES (?,?,?)", args: [t, "dQw4w9WgXcQ".slice(0, 10) + i, "demo"] });
+await c.execute("UPDATE competitions SET type='LEAGUE'");
+await c.execute("INSERT INTO competitions(id, code, name, country, type) VALUES (2,'DCUP','Demo Cup (fictional)','Demoland','CUP')");
 console.log("demo seeded");

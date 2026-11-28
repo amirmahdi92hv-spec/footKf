@@ -10,3 +10,4 @@ export const IGoal = () => <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1
 export const ICard = ({ red }: { red?: boolean }) => <svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2" fill={red ? "#ff4d5a" : "#f5c518"} /></svg>;
 export const ISub = () => <svg viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round"><path d="M5 8h13l-3-3" stroke="#22d38a" /><path d="M19 16H6l3 3" stroke="#ff4d5a" /></svg>;
 export const LogoMark = () => <svg viewBox="0 0 32 32"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#2ff0a0" /><stop offset="1" stopColor="#0ea66a" /></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg)" /><path d="M16 6l5.5 4v6.2L16 26l-5.5-9.8V10z" fill="#032617" opacity=".9" /><circle cx="16" cy="14" r="3" fill="#2ff0a0" /></svg>;
+export const IChart = () => <svg {...s}><path d="M4 20V10M10 20V4M16 20v-8M22 20H2" /></svg>;

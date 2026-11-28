@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/db/client";
 import { requireAdmin } from "@/lib/adminGuard";
-import { addNews, addTransfer, applyOverride, dropOverride, importNewsJson, OVERRIDABLE } from "@/lib/adminActions";
+import { addNews, addTransfer, applyOverride, dropOverride, importNewsJson, addHighlight, removeHighlight, OVERRIDABLE } from "@/lib/adminActions";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "مدیریت محتوا", robots: { index: false } };
 
@@ -16,14 +16,21 @@ async function transferAction(fd: FormData) { "use server"; await requireAdmin()
     status: s(fd, "status"), source_name: s(fd, "source_name"), source_url: opt(fd, "source_url") }, "admin"); revalidatePath("/transfers"); }
 async function overrideAction(fd: FormData) { "use server"; await requireAdmin();
   await applyOverride({ kind: s(fd, "kind"), id: Number(s(fd, "id")), field: s(fd, "field"), value: s(fd, "value"), reason: s(fd, "reason") }, "admin"); revalidatePath("/admin/content"); }
+async function hlAction(fd: FormData) { "use server"; await requireAdmin(); await addHighlight({ url: s(fd, "url"), title: s(fd, "title"), channel: opt(fd, "channel") }, "admin"); revalidatePath("/"); }
+async function hlDrop(fd: FormData) { "use server"; await requireAdmin(); await removeHighlight(Number(s(fd, "id")), "admin"); revalidatePath("/"); }
 async function dropAction(fd: FormData) { "use server"; await requireAdmin();
   await dropOverride({ entity: s(fd, "entity"), id: Number(s(fd, "id")), field: s(fd, "field") }, "admin"); revalidatePath("/admin/content"); }
 
 export default async function Content() {
+  const hls = await db().execute("SELECT id, title, youtube_id FROM highlights ORDER BY id DESC LIMIT 20").then((r) => r.rows).catch(() => []);
   const ovs = (await db().execute("SELECT * FROM manual_overrides ORDER BY created_at DESC LIMIT 30")).rows;
   const f = (n: string, label: string, req = true) => <label>{label}<input type="text" name={n} required={req} /></label>;
   return (<>
     <h1>مدیریت محتوا</h1>
+    <h2>استوری ویدیو (گل‌ها و خلاصه بازی)</h2>
+    <p className="muted" style={{ fontSize: 13 }}>فقط لینک ویدیوهایی را بگذارید که صاحب‌شان اجازهٔ نمایش (embed) داده، مثل کانال رسمی لیگ یا باشگاه. ویدیو روی سایت میزبانی نمی‌شود و از خود یوتیوب پخش می‌شود.</p>
+    <form action={hlAction} className="panel stack">{f("url", "آدرس ویدیوی یوتیوب")}{f("title", "عنوان کوتاه")}{f("channel", "نام کانال (منبع)", false)}<button className="btn primary">افزودن به استوری‌ها</button></form>
+    <div className="panel">{hls.length ? hls.map((h) => <form key={String(h.id)} action={hlDrop} className="row"><span>{String(h.title)}<small>{String(h.youtube_id)}</small></span><input type="hidden" name="id" value={String(h.id)} /><button className="btn">حذف</button></form>) : <div className="state">استوری‌ای ثبت نشده</div>}</div>
     <h2>افزودن خبر (فقط عنوان، خلاصهٔ کوتاه و پیوند به منبع)</h2>
     <form action={newsAction} className="panel stack">{f("title", "عنوان")}{f("summary", "خلاصهٔ کوتاه به زبان خودتان", false)}{f("source_name", "نام منبع")}{f("source_url", "آدرس https منبع")}<button className="btn primary">ثبت خبر</button></form>
     <h2>ورود گروهی خبر (JSON)</h2>

@@ -5,6 +5,10 @@ import { syncCompetition } from "@/lib/sync/engine";
 import { syncMatchDetail, syncTeam } from "@/lib/sync/detail";
 import { ingestNews } from "@/lib/news";
 import { liveMatches } from "@/lib/queries";
+import { migrateList } from "@/db/migrate";
+import { MIGRATIONS } from "@/db/migrations.generated";
+import { translateHeadline } from "@/lib/translate";
+import { getProfile, isStale, refreshProfile } from "@/lib/profiles";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
@@ -32,6 +36,7 @@ export async function POST(req: Request) {
   const given = (req.headers.get("authorization") ?? "").replace(/^Bearer /, "");
   if (!secret || secret.length < 24 || !ok(given, secret)) return new Response("unauthorized", { status: 401 });
   const out: Record<string, unknown> = {};
+  try { out.migrated = await migrateList(db(), MIGRATIONS); } catch (e) { out.migrated = { error: e instanceof Error ? e.message : "failed" }; }
   const p = key ? footballDataAdapter({ apiKey: key }) : null;
 
   if (p) {
@@ -58,6 +63,24 @@ export async function POST(req: Request) {
     out.squads = squads;
   } else out.football = "FOOTBALL_DATA_API_KEY not set";
 
+  // profiles (Wikidata) for top scorers lacking one, and machine-translated headlines
+  try {
+    const top = (await db().execute("SELECT p.id, p.name, p.birth_date FROM players p JOIN scorers sc ON sc.player_id=p.id LEFT JOIN player_profiles pp ON pp.player_id=p.id WHERE pp.player_id IS NULL ORDER BY sc.goals DESC LIMIT 2")).rows;
+    let profiles = 0;
+    for (const r of top) { if (elapsed() > 52_000) break; if (isStale(await getProfile(Number(r.id)))) { await refreshProfile(Number(r.id), String(r.name), r.birth_date ? String(r.birth_date) : null); profiles++; } }
+    out.profiles = profiles;
+  } catch { out.profiles = "skipped"; }
+  try {
+    const todo = (await db().execute("SELECT id, title FROM news WHERE title_fa IS NULL ORDER BY published_at DESC LIMIT 6")).rows;
+    let translated = 0;
+    for (const n of todo) {
+      if (elapsed() > 55_000) break;
+      const fa = await translateHeadline(String(n.title));
+      if (!fa) break; // quota or failure: stop, retry next run
+      await db().execute({ sql: "UPDATE news SET title_fa=? WHERE id=?", args: [fa, Number(n.id)] }); translated++;
+    }
+    out.translated = translated;
+  } catch { out.translated = "skipped"; }
   try { out.news = await ingestNews(); } catch (e) { out.news = { error: e instanceof Error ? e.message : "failed" }; }
   out.seconds = Math.round(elapsed() / 1000);
   return Response.json(out);
