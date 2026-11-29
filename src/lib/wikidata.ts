@@ -1,6 +1,6 @@
 // Player profile from Wikidata (CC0) + images from Wikimedia Commons (free licenses, credited via link). Server-side only.
 export interface CareerRow { team: string; from: number | null; to: number | null; apps: number | null; goals: number | null }
-export interface HonorRow { label: string; count: number; years: number[]; kind: "league" | "cup" | "continental" | "individual" | "other" }
+export interface HonorRow { label: string; count: number; years: number[]; kind: "league" | "cup" | "continental" | "individual" | "other"; img?: string | null; imgCredit?: string | null }
 export interface Profile {
   qid: string; imageUrl: string | null; imageCreditUrl: string | null; heightCm: number | null;
   birthPlace: string | null; citizenship: string | null; career: CareerRow[]; honors: HonorRow[];
@@ -22,6 +22,27 @@ const ids = (e: any, p: string): string[] => claims(e, p).map((c) => c.mainsnak?
 const year = (v: any): number | null => { const m = typeof v?.time === "string" ? v.time.match(/^[+-]?(\d{4})/) : null; return m ? Number(m[1]) : null; };
 const qYear = (c: Claim, p: string) => year(c.qualifiers?.[p]?.[0]?.datavalue?.value);
 const qNum = (c: Claim, p: string) => { const a = c.qualifiers?.[p]?.[0]?.datavalue?.value?.amount; return a != null ? Math.round(Number(a)) : null; };
+
+/** One SPARQL request returns the trophy photo (P18) or logo (P154) for every award item. Images come from Wikimedia Commons (credited by link). */
+export async function awardImages(qids: string[], f: F = fetch): Promise<Map<string, { url: string; credit: string }>> {
+  const out = new Map<string, { url: string; credit: string }>();
+  const ids = qids.filter((q) => /^Q\d+$/.test(q)).slice(0, 60);
+  if (!ids.length) return out;
+  const q = `SELECT ?item ?img WHERE { VALUES ?item { ${ids.map((i) => `wd:${i}`).join(" ")} } OPTIONAL { ?item wdt:P18 ?a } OPTIONAL { ?item wdt:P154 ?l } BIND(COALESCE(?a, ?l) AS ?img) FILTER(BOUND(?img)) }`;
+  try {
+    const r = await f(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(6000), headers: { "User-Agent": "FootKf/1.0 (football info site)", Accept: "application/sparql-results+json" }, next: { revalidate: 86400 } } as RequestInit);
+    if (!r.ok) return out;
+    const j = await r.json();
+    for (const b of j?.results?.bindings ?? []) {
+      const id = String(b.item?.value ?? "").split("/").pop() ?? "", raw = String(b.img?.value ?? "");
+      const m = raw.match(/Special:FilePath\/(.+)$/);
+      if (!id || !m || out.has(id)) continue;
+      const file = decodeURIComponent(m[1]);
+      out.set(id, { url: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=300`, credit: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file.replace(/ /g, "_"))}` });
+    }
+  } catch { /* images are optional */ }
+  return out;
+}
 
 export function honorKind(label: string): HonorRow["kind"] {
   const l = label.toLowerCase();
@@ -64,10 +85,11 @@ export async function playerProfile(name: string, birthDate: string | null, f: F
     team: lab(c.mainsnak?.datavalue?.value?.id) ?? "", from: qYear(c, "P580"), to: qYear(c, "P582"), apps: qNum(c, "P1350"), goals: qNum(c, "P1351"),
   })).filter((r) => r.team).sort((a, b) => (a.from ?? 9999) - (b.from ?? 9999));
 
+  const imgs = await awardImages([...new Set(awardClaims.map((c) => c.mainsnak?.datavalue?.value?.id).filter(Boolean))] as string[], f);
   const byAward = new Map<string, HonorRow>();
   for (const c of awardClaims) {
     const id = c.mainsnak?.datavalue?.value?.id; const label = lab(id); if (!id || !label) continue;
-    const row = byAward.get(id) ?? { label, count: 0, years: [], kind: honorKind(label) };
+    const row = byAward.get(id) ?? { label, count: 0, years: [], kind: honorKind(label), img: imgs.get(id)?.url ?? null, imgCredit: imgs.get(id)?.credit ?? null };
     row.count++; const y = qYear(c, "P585"); if (y) row.years.push(y);
     byAward.set(id, row);
   }

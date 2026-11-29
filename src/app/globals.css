@@ -342,3 +342,48 @@ html.js .rv:not(.in) { animation: rvshow .5s ease 2.5s forwards; }
   .ico-ball, .ico-flame, .ico-target, .ico-whistle, .ico-boot, .ico-glove { animation: none; }
   .pphoto::after { animation: none; }
 }
+
+/* ================= stadium backdrop ================= */
+.amb { background: #02050c; }
+.amb .blob, .amb .pitch, .amb .grain { display: none; }
+.sky { position: absolute; inset: 0; background: radial-gradient(1200px 520px at 50% 105%, #12406a55, transparent 70%), linear-gradient(180deg, #01030a 0%, #060d1d 38%, #0a1830 62%, #0b1d38 100%); }
+.beam { position: absolute; top: -6%; width: 46vw; height: 96vh; transform-origin: 50% 0; opacity: .5; background: linear-gradient(180deg, #d8ecff66 0%, #9ccaff22 45%, transparent 92%); clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); animation: beamsway 11s ease-in-out infinite alternate; will-change: opacity; }
+.bm1 { inset-inline-start: -8vw; transform: rotate(-26deg); } .bm2 { inset-inline-start: 14vw; transform: rotate(-9deg); animation-delay: -3s; opacity: .38; }
+.bm3 { inset-inline-end: 14vw; transform: rotate(9deg); animation-delay: -6s; opacity: .38; } .bm4 { inset-inline-end: -8vw; transform: rotate(26deg); animation-delay: -9s; }
+@keyframes beamsway { 0% { opacity: .26; } 50% { opacity: .55; } 100% { opacity: .34; } }
+.lamp { position: absolute; top: 2%; width: 130px; height: 130px; border-radius: 50%; background: radial-gradient(closest-side, #ffffffee, #cfe6ff66 35%, transparent 72%); animation: lampflick 6s ease-in-out infinite; }
+.l1 { inset-inline-start: -2vw; } .l2 { inset-inline-start: 18vw; top: 0; animation-delay: -2s; } .l3 { inset-inline-end: 18vw; top: 0; animation-delay: -4s; } .l4 { inset-inline-end: -2vw; }
+@keyframes lampflick { 0%,100% { opacity: .75; transform: scale(1); } 45% { opacity: 1; transform: scale(1.1); } 70% { opacity: .85; } }
+.stands { position: absolute; inset-inline: 0; bottom: 14vh; width: 100%; height: 56vh; }
+.tw circle { transform-box: fill-box; } .tw0 { animation: twinkle 3.2s ease-in-out infinite; } .tw1 { animation: twinkle 4.4s ease-in-out -1s infinite; } .tw2 { animation: twinkle 2.6s ease-in-out -2s infinite; } .tw3 { animation: twinkle 5.2s ease-in-out -3s infinite; }
+@keyframes twinkle { 0%,100% { opacity: .85; } 50% { opacity: .25; } }
+.turf { position: absolute; inset-inline: 0; bottom: 0; height: 30vh; overflow: hidden; perspective: 520px; perspective-origin: 50% -20%; -webkit-mask-image: linear-gradient(0deg, #000 50%, transparent); mask-image: linear-gradient(0deg, #000 50%, transparent); }
+.stripes { position: absolute; inset-inline: -30%; bottom: -40%; height: 190%; transform-origin: 50% 100%; transform: rotateX(58deg); background: repeating-linear-gradient(90deg, #0a3a28 0 7vw, #0d4a32 7vw 14vw); opacity: .85; }
+.ccircle { position: absolute; left: 50%; bottom: -12vh; width: 46vw; height: 46vw; max-width: 760px; max-height: 760px; transform: translateX(-50%) rotateX(66deg); transform-origin: 50% 100%; border: 3px solid #d9ffe9; border-radius: 50%; opacity: .38; }
+.midline { position: absolute; left: 50%; bottom: 0; width: 3px; height: 100%; transform: translateX(-50%); background: linear-gradient(0deg, #d9ffe988, transparent); opacity: .5; }
+.fball { position: absolute; bottom: 20vh; inset-inline-start: -8vw; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #cfd8e8 60%, #8b98b0); box-shadow: 0 0 18px #ffffffaa; animation: ballroll 16s linear infinite; opacity: 0; }
+@keyframes ballroll { 0% { opacity: 0; transform: translate(0,0) rotate(0); } 6% { opacity: 1; } 22% { transform: translate(34vw,-14vh) rotate(420deg); } 38% { transform: translate(62vw,0) rotate(760deg); } 52% { transform: translate(88vw,-9vh) rotate(1080deg); } 66% { opacity: 1; } 72%,100% { transform: translate(112vw,0) rotate(1300deg); opacity: 0; } }
+.vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 35%, transparent 0%, #01030a99 100%), linear-gradient(180deg, #02050c88 0%, transparent 25%, transparent 70%, #02050c66 100%); }
+[data-bg="min"] .amb > :not(.sky) { display: none; }
+@media (max-width: 900px), (prefers-reduced-motion: reduce) { .beam, .lamp, .tw0, .tw1, .tw2, .tw3, .fball { animation: none !important; } .fball { display: none; } .beam { opacity: .3; } .stands { height: 44vh; bottom: 12vh; } .turf { height: 22vh; } }
+
+/* ================= trophies ================= */
+.trophy { --gc: #ffd25a; padding: 14px 10px 12px; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--gc) 14%, var(--surface-2)), var(--surface)); }
+.trophy:hover { border-color: var(--gc); box-shadow: 0 18px 40px -22px var(--gc); }
+.tstage { position: relative; width: 110px; height: 110px; display: grid; place-items: center; isolation: isolate; }
+.tstage .halo { position: absolute; inset: 6px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--gc) 62%, transparent), transparent 72%); animation: halo 3.4s ease-in-out infinite; z-index: -1; }
+.tstage .rays { position: absolute; inset: -8px; border-radius: 50%; z-index: -2; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--gc) 38%, transparent) 0 7deg, transparent 7deg 24deg); -webkit-mask-image: radial-gradient(closest-side, #000 22%, transparent 74%); mask-image: radial-gradient(closest-side, #000 22%, transparent 74%); animation: spin 26s linear infinite; opacity: .75; }
+.tstage .sp { position: absolute; width: 9px; height: 9px; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: spark 2.8s ease-in-out infinite; z-index: 2; filter: drop-shadow(0 0 4px var(--gc)); opacity: 0; }
+.tstage .s1 { top: 12px; inset-inline-end: 16px; } .tstage .s2 { top: 44px; inset-inline-start: 6px; animation-delay: -1s; transform: scale(.7); } .tstage .s3 { bottom: 14px; inset-inline-end: 8px; animation-delay: -1.9s; }
+.trophy .tstage > .ico { width: 84px; height: 84px; filter: drop-shadow(0 6px 10px #000a) drop-shadow(0 0 14px var(--gc)); position: relative; z-index: 1; }
+.frame { position: relative; width: 92px; height: 92px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; z-index: 1; background: radial-gradient(circle at 50% 28%, #fffdf0, #d8d2bb 62%, #8d8872); box-shadow: 0 0 0 3px var(--gc), 0 0 26px var(--gc), inset 0 0 16px #0004; }
+.timg { width: 100%; height: 100%; object-fit: contain; padding: 7px; mix-blend-mode: multiply; transition: transform .5s var(--ease); } .trophy:hover .timg { transform: scale(1.1) rotate(-2deg); }
+.tshine { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 38%, #ffffffcc 50%, transparent 62%); transform: translateX(-130%); animation: sweep 4.6s ease-in-out infinite; mix-blend-mode: overlay; }
+@keyframes sweep { 0%, 55% { transform: translateX(-130%); } 85%, 100% { transform: translateX(130%); } }
+@keyframes halo { 0%,100% { opacity: .55; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes spark { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 45% { opacity: 1; transform: scale(1) rotate(90deg); } 70% { opacity: 0; } }
+@media (max-width: 900px), (prefers-reduced-motion: reduce) { .tstage .rays { animation: none; } .tshine { animation: none; opacity: 0; } }
+/* backdrop tuning: stronger stands and crowd lights behind content */
+.stands { height: 62vh; bottom: 9vh; opacity: 1; }
+.tw circle { filter: drop-shadow(0 0 3px #ffe9b0aa); }
+.lamp { width: 170px; height: 170px; }

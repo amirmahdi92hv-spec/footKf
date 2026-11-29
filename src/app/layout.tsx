@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#060b16", width: "device-width", initialScale: 1 };
 
 // Applies saved settings before first paint (no flash) and enables scroll-reveal styles only when JS runs.
-const PRE = `try{var d=document.documentElement;d.classList.add("js");setTimeout(function(){if(!window.__fk)d.classList.remove("js")},5000);var s=JSON.parse(localStorage.getItem("fk_settings")||"{}");if(s.accent)d.dataset.accent=s.accent;if(s.amoled)d.dataset.amoled="1";if(s.fs==="lg")d.dataset.fs="lg";if(s.motion===false)d.dataset.motion="off"}catch(e){}`;
+const PRE = `try{var d=document.documentElement;d.classList.add("js");setTimeout(function(){if(!window.__fk)d.classList.remove("js")},5000);var s=JSON.parse(localStorage.getItem("fk_settings")||"{}");if(s.accent)d.dataset.accent=s.accent;if(s.amoled)d.dataset.amoled="1";if(s.fs==="lg")d.dataset.fs="lg";if(s.motion===false)d.dataset.motion="off";if(s.bg==="min")d.dataset.bg="min"}catch(e){}`;
 
 export default function Root({ children }: { children: React.ReactNode }) {
   return (

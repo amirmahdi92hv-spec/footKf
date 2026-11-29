@@ -15,7 +15,9 @@ export async function getProfile(playerId: number): Promise<StoredProfile | null
       status: r.status as "ok" | "not_found", fetchedAt: String(r.fetched_at) };
   } catch { return null; }
 }
-export const isStale = (p: StoredProfile | null) => !p || Date.now() - new Date(p.fetchedAt).getTime() > (p.status === "ok" ? 30 : 7) * DAY;
+/** Profiles saved before trophy images existed (no `img` key on any honor) are refreshed once. */
+const needsImages = (p: StoredProfile) => p.status === "ok" && p.honors.length > 0 && p.honors.every((h) => h.img === undefined);
+export const isStale = (p: StoredProfile | null) => !p || needsImages(p) || Date.now() - new Date(p.fetchedAt).getTime() > (p.status === "ok" ? 30 : 7) * DAY;
 
 export async function refreshProfile(playerId: number, name: string, birthDate: string | null, f: typeof fetch = fetch): Promise<StoredProfile | null> {
   const prof = await playerProfile(name, birthDate, f);

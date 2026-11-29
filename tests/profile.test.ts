@@ -76,3 +76,20 @@ describe("rss images + youtube ids", () => {
     expect(youtubeId("not a url")).toBeNull();
   });
 });
+
+import { awardImages } from "@/lib/wikidata";
+describe("award images", () => {
+  it("maps award items to credited Commons image URLs, one SPARQL call", async () => {
+    let calls = 0;
+    const f = (async (u: string) => { calls++; expect(u).toContain("query.wikidata.org"); return J({ results: { bindings: [{ item: { value: "http://www.wikidata.org/entity/Q40" }, img: { value: "http://commons.wikimedia.org/wiki/Special:FilePath/Premier%20League%20trophy.jpg" } }] } }); }) as unknown as typeof fetch;
+    const m = await awardImages(["Q40", "Q41"], f);
+    expect(calls).toBe(1);
+    expect(m.get("Q40")?.url).toContain("Special:FilePath/Premier%20League%20trophy.jpg?width=300");
+    expect(m.get("Q40")?.credit).toContain("File:Premier_League_trophy.jpg");
+    expect(m.has("Q41")).toBe(false);
+  });
+  it("is optional: failures and bad ids return an empty map", async () => {
+    expect((await awardImages(["Q1"], (async () => { throw new Error("x"); }) as unknown as typeof fetch)).size).toBe(0);
+    expect((await awardImages(["bad; DROP"], (async () => { throw new Error("must not call"); }) as unknown as typeof fetch)).size).toBe(0);
+  });
+});

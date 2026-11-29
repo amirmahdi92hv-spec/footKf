@@ -9,7 +9,8 @@ import { dateFa, num, compName, ago } from "@/lib/format";
 import { Reveal } from "@/components/Reveal";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { CountUp } from "@/components/CountUp";
-import { TrophyIcon, BootIcon, FlameIcon } from "@/components/Icons2";
+import { TrophyIcon, BootIcon, FlameIcon, GLOW } from "@/components/Icons2";
+import { TrophyImg } from "@/components/TrophyImg";
 export const dynamic = "force-dynamic";
 const POS: Record<string, string> = { Goalkeeper: "دروازه‌بان", Defence: "مدافع", Midfield: "هافبک", Offence: "مهاجم" };
 
@@ -63,16 +64,25 @@ export default async function Player({ params }: { params: Promise<{ id: string 
       </div>))}</Reveal>}
 
     {honors.length > 0 && <Reveal><h2 className="sec"><TrophyIcon kind="league" id="hh" />افتخارات</h2>
-      <div className="trophies">{honors.map((h, i) => (
-        <div key={i} className="trophy" title={h.years.length ? h.years.join("، ") : undefined}>{h.count > 1 && <span className="cnt">×{num(h.count)}</span>}<TrophyIcon kind={h.kind} id={`h${i}`} /><b>{h.label}</b>
-          {h.years.length > 0 && <small>{[...h.years].sort().slice(-3).map((y) => num(y).replace(/٬/g, "")).join("، ")}</small>}</div>))}</div></Reveal>}
+      <div className="trophies">{honors.map((h, i) => {
+        const icon = <TrophyIcon kind={h.kind} label={h.label} id={`h${i}`} />;
+        return (
+          <div key={i} className="trophy" data-kind={h.kind} style={{ ["--gc" as string]: GLOW[h.kind] }} title={h.years.length ? h.years.join("، ") : undefined}>
+            {h.count > 1 && <span className="cnt">×{num(h.count)}</span>}
+            <div className={`tstage ${h.img ? "hasimg" : ""}`}><i className="rays" /><i className="halo" /><i className="sp s1" /><i className="sp s2" /><i className="sp s3" />
+              {h.img ? <TrophyImg src={h.img} alt={h.label} fallback={icon} /> : icon}</div>
+            <b>{h.label}</b>
+            {h.years.length > 0 && <small>{[...h.years].sort().slice(-3).map((y) => num(y).replace(/٬/g, "")).join("، ")}</small>}
+          </div>);
+      })}
+      </div></Reveal>}
 
     {career.length > 0 && <Reveal><h2 className="sec"><FlameIcon />سوابق باشگاهی</h2>
       <div className="panel career">{career.map((c, i) => (
         <div className="crow" key={i}><span className="yr">{years(c)}</span>
           <span className="tm">{teamFa(c.team, null)}{c.goals != null && <span className="bar"><i style={{ ["--w" as string]: `${(c.goals / maxGoals) * 100}%` }} /></span>}</span>
           <span className="st">{c.apps != null ? <><b>{num(c.apps)}</b> بازی<br /></> : null}{c.goals != null ? <><b>{num(c.goals)}</b> گل</> : null}</span></div>))}</div>
-      <p className="phoot">منبع سوابق و افتخارات: Wikidata (مجوز CC0). ممکن است ناقص یا قدیمی باشد.</p></Reveal>}
+      <p className="phoot">منبع سوابق و افتخارات: Wikidata (مجوز CC0)؛ عکس جام‌ها: ویکی‌مدیا کامنز. ممکن است ناقص یا قدیمی باشد.</p></Reveal>}
 
     {bio && <Reveal><h2 className="sec">دربارهٔ بازیکن</h2><div className="panel bio" lang={bio.lang} dir={bio.lang === "fa" ? "rtl" : "ltr"}>{bio.text}
       <footer dir="rtl">منبع: <a href={bio.url} target="_blank" rel="noopener noreferrer">ویکی‌پدیا ({bio.title})</a> — تحت مجوز CC BY-SA 4.0</footer></div></Reveal>}
