@@ -6,8 +6,8 @@ import { Crest } from "./Crest";
 import { IEmpty } from "./Icons";
 
 export { Crest };
-export const hn = (m: MatchRow) => teamFa(m.home, m.home_fa);
-export const an = (m: MatchRow) => teamFa(m.away, m.away_fa);
+export const hn = (m: MatchRow) => (m.home || m.home_fa ? teamFa(m.home ?? "", m.home_fa) : "تیم مشخص نشده");
+export const an = (m: MatchRow) => (m.away || m.away_fa ? teamFa(m.away ?? "", m.away_fa) : "تیم مشخص نشده");
 
 export function MatchList({ rows, showDate }: { rows: MatchRow[]; showDate?: boolean }) {
   const groups = new Map<string, { code: string | null; ms: MatchRow[] }>();

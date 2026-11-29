@@ -5,6 +5,7 @@ import { TopNav, BottomNav, SearchBox } from "@/components/Nav";
 import { Logo } from "@/components/Brand";
 import { Drawer } from "@/components/Drawer";
 import { Ambient } from "@/components/Ambient";
+import { HydrationFlag } from "@/components/HydrationFlag";
 import { SITE_URL, SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#060b16", width: "device-width", initialScale: 1 };
 
 // Applies saved settings before first paint (no flash) and enables scroll-reveal styles only when JS runs.
-const PRE = `try{var d=document.documentElement;d.classList.add("js");var s=JSON.parse(localStorage.getItem("fk_settings")||"{}");if(s.accent)d.dataset.accent=s.accent;if(s.amoled)d.dataset.amoled="1";if(s.fs==="lg")d.dataset.fs="lg";if(s.motion===false)d.dataset.motion="off"}catch(e){}`;
+const PRE = `try{var d=document.documentElement;d.classList.add("js");setTimeout(function(){if(!window.__fk)d.classList.remove("js")},5000);var s=JSON.parse(localStorage.getItem("fk_settings")||"{}");if(s.accent)d.dataset.accent=s.accent;if(s.amoled)d.dataset.amoled="1";if(s.fs==="lg")d.dataset.fs="lg";if(s.motion===false)d.dataset.motion="off"}catch(e){}`;
 
 export default function Root({ children }: { children: React.ReactNode }) {
   return (
@@ -28,6 +29,7 @@ export default function Root({ children }: { children: React.ReactNode }) {
       <head><script dangerouslySetInnerHTML={{ __html: PRE }} /></head>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, alternateName: ["FootKf", "فوت کی اف"], url: SITE_URL, inLanguage: "fa" }) }} />
+        <HydrationFlag />
         <Ambient />
         <header className="top"><div className="wrap">
           <Drawer />

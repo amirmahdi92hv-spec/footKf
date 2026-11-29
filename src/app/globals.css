@@ -322,3 +322,23 @@ header.top .wrap { gap: 14px; } @media (min-width: 900px) { .burger { display: n
 .ico-trophy .shine { transform-box: fill-box; }
 .drawer nav { align-content: start; }
 .bar { display: block; }
+
+/* ===== safety + performance (v2.1) ===== */
+/* If scroll-reveal JS never runs, content still appears by itself after 2.5s. */
+html.js .rv:not(.in) { animation: rvshow .5s ease 2.5s forwards; }
+@keyframes rvshow { to { opacity: 1; transform: none; } }
+/* Soft glows without blur filters (cheap to paint), grain removed. */
+.blob { filter: none; opacity: 1; }
+.b1 { background: radial-gradient(closest-side, #22d38a26, transparent); }
+.b2 { background: radial-gradient(closest-side, #2d5bff22, transparent); }
+.b3 { background: radial-gradient(closest-side, #b48cff18, transparent); }
+.grain { display: none; }
+/* Phones and low-power mode: no ambient animation, no backdrop blur. */
+@media (max-width: 900px), (prefers-reduced-motion: reduce) {
+  .blob, .pitch { animation: none !important; }
+  .pitch { opacity: .03; }
+  header.top, nav.bottom, .scrim, .nbbadge, .nsrc { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  header.top { background: var(--bg); } nav.bottom { background: var(--surface); }
+  .ico-ball, .ico-flame, .ico-target, .ico-whistle, .ico-boot, .ico-glove { animation: none; }
+  .pphoto::after { animation: none; }
+}
